@@ -555,9 +555,39 @@ function stopScan(){
   $("scanWrap").classList.remove("on");
   S.torch = false;
 }
+/* ===== 原生扫码（Capacitor App 内优先） ===== */
+async function nativeBarcodeScan(){
+  const cap = window.Capacitor;
+  const plugin = cap && cap.Plugins && cap.Plugins.BarcodeScanner;
+  if (!plugin) return null;
+  try {
+    let perm = await plugin.checkPermissions();
+    if (!perm || perm.camera !== "granted") perm = await plugin.requestPermissions();
+    if (!perm || perm.camera !== "granted") {
+      toast("相机权限被拒绝：请到 设置 › 隐私 › 相机 里给这个 App 打开权限");
+      return "";
+    }
+    const res = await plugin.scan({ autoZoom: true });
+    const list = (res && res.barcodes) || [];
+    const b = list[0];
+    return b ? (b.rawValue || b.displayValue || "") : "";
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    if (/cancel|Cancel|取消|dismiss/i.test(msg)) return "";
+    toast("扫码失败：" + msg.slice(0, 60) + "（可手动输入）");
+    return "";
+  }
+}
 async function openScan(mode){
   S.scanMode = mode;
   S.lastCode = ""; S.lastAt = 0;
+  const cap = window.Capacitor;
+  if (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform()
+      && cap.Plugins && cap.Plugins.BarcodeScanner) {
+    const code = await nativeBarcodeScan();
+    if (code) onScanned(code);
+    return;
+  }
   $("scanTitle").textContent = mode === "search" ? "对准条形码查询" : (mode === "edit" ? "扫商品条形码" : "对准商品条形码");
   $("scanMsg").textContent = "识别中…";
   $("scanWrap").classList.add("on");
