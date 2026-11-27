@@ -47,9 +47,9 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add ios
-          npx cap sync ios
           sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" ios/App/Podfile
           grep platform ios/App/Podfile
+          npx cap sync ios
           cd ios/App && pod install --repo-update || pod install
 
       - name: 写相机权限
