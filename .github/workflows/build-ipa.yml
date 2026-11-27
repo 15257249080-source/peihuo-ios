@@ -1,0 +1,76 @@
+name: build-ipa
+
+# 在 GitHub 免费 macOS 机器上编译出「未签名 ipa」，下载后交给全能签签名安装
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 组装工程
+        run: |
+          mkdir -p www/vendor
+          cp index.html www/index.html
+          curl -sL "https://fastly.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" -o www/vendor/zxing.min.js
+          ls -lh www www/vendor
+          cat > package.json <<'EOF'
+          {
+            "name": "peihuo-chaxun",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": { "@capacitor/core": "^7.0.0", "@capacitor/ios": "^7.0.0" },
+            "devDependencies": { "@capacitor/cli": "^7.0.0" }
+          }
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.peihuo.chaxun",
+            "appName": "配货查询",
+            "webDir": "www",
+            "ios": { "contentInset": "never", "backgroundColor": "#f1f3f7" }
+          }
+          EOF
+
+      - name: 安装依赖并生成 iOS 工程
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx cap sync ios
+          cd ios/App && pod install --repo-update || pod install
+
+      - name: 写相机权限
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :NSCameraUsageDescription" "$PLIST" >/dev/null 2>&1 || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 用于扫描商品条形码" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$PLIST"
+
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" | tail -30
+
+      - name: 打包 ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R "build/App.xcarchive/Products/Applications/App.app" build/Payload/
+          cd build && zip -qry PeiHuo-Unsigned.ipa Payload
+          ls -lh PeiHuo-Unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeiHuo-Unsigned-ipa
+          path: build/PeiHuo-Unsigned.ipa
+          if-no-files-found: error
