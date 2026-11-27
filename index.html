@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="配货查询">
+<meta name="theme-color" content="#1f4ea8">
+<title>配货查询</title>
+<style>
+:root{
+  --bg:#f1f3f7; --card:#fff; --ink:#161b22; --sub:#6b7787; --line:#e6eaf1;
+  --blue:#2563eb; --blue2:#1f4ea8; --green:#15803d; --red:#c2382f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  padding-bottom:calc(68px + env(safe-area-inset-bottom));overscroll-behavior-y:contain}
+header.top{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1f4ea8,#2f6bd4);color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:baseline;gap:10px}
+header.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.5px}
+header.top .tag{font-size:12px;background:rgba(255,255,255,.18);padding:2px 9px;border-radius:10px}
+main{padding:12px}
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:11px;color:var(--sub);font-weight:500;background:#f3f5f9;padding:2px 8px;border-radius:9px}
+.hint{color:var(--sub);font-size:12.5px;line-height:1.6}
+.btn{border:0;border-radius:11px;background:#eef1f6;color:var(--ink);font-size:15px;padding:11px 14px;
+  font-weight:600;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.red{background:#fdeceb;color:var(--red)}
+.btn.block{display:block;width:100%}
+.btn.sm{padding:8px 11px;font-size:13.5px;border-radius:9px}
+.btn.ghost{background:#fff;border:1px solid var(--line)}
+.btn:active{opacity:.75}
+.row{display:flex;gap:8px;align-items:center}
+.row .btn{flex:0 0 auto}
+input[type=text],input[type=number],input[type=search],textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
+  border-radius:10px;font-size:16px;background:#fbfcfe;font-family:inherit;color:var(--ink);-webkit-appearance:none}
+input:focus,textarea:focus{outline:0;border-color:#b7c8f2;background:#fff}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:5px;font-weight:600}
+.field .row input{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mt8{margin-top:8px}
+.mt10{margin-top:10px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:rgba(255,255,255,.94);
+  backdrop-filter:saturate(180%) blur(12px);border-top:1px solid var(--line);
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;background:0;border:0;padding:6px 0;font-family:inherit;font-size:12.5px;color:var(--sub);
+  display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav.tabs button .ic{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--blue);font-weight:700}
+
+/* 商品列表 */
+.goods{display:flex;gap:11px;align-items:center;padding:10px;border-bottom:1px solid #f0f2f6}
+.goods:last-child{border-bottom:0}
+.thumb{width:58px;height:58px;border-radius:10px;background:#f3f5f9;flex:0 0 auto;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;color:#b8c2d2;font-size:11px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.gmeta{flex:1;min-width:0}
+.gno{font-weight:700;font-size:15px}
+.gname{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbc{font-size:11.5px;color:#93a0b1;margin-top:2px;font-variant-numeric:tabular-nums}
+.gright{text-align:right;flex:0 0 auto}
+.gprice{font-weight:700;color:var(--blue2);font-size:15px;font-variant-numeric:tabular-nums}
+.gpack{font-size:11.5px;color:var(--sub)}
+
+/* 查询结果 */
+.hit{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.hit .top{display:flex;gap:12px}
+.hit .bigthumb{width:96px;height:96px;border-radius:12px;background:#f3f5f9;overflow:hidden;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;color:#b8c2d2;font-size:12px}
+.hit .bigthumb img{width:100%;height:100%;object-fit:cover}
+.hit .kv{font-size:13px;color:var(--sub);margin-top:3px}
+.hit .kv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.hit .no{font-size:17px;font-weight:800}
+.hit .name{font-size:14px;color:#33415a;margin-top:2px}
+.hit .bc{font-size:12px;color:#93a0b1;margin-top:6px;font-variant-numeric:tabular-nums}
+.empty{padding:26px 10px;text-align:center;color:#9aa6b6;font-size:13.5px}
+
+/* 扫码层 */
+.scan{position:fixed;inset:0;z-index:120;background:#000;display:none}
+.scan.on{display:block}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+.scan .top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:14px;
+  text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.scan .top button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:20px;padding:7px 14px;font-size:14px;font-family:inherit}
+.scan .frame{position:relative;margin:auto;width:82%;max-width:420px;height:34vh;max-height:300px}
+.scan .frame i{position:absolute;width:26px;height:26px;border:3px solid #5ee08a;border-radius:3px}
+.scan .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.scan .frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.scan .frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.scan .frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.scan .frame:after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:rgba(94,224,138,.75);border-radius:2px}
+.scan .bot{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;font-size:13px}
+.scan .bot button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:20px;padding:9px 16px;font-family:inherit;font-size:14px}
+.scan .msg{flex:1;text-align:center;opacity:.85}
+
+/* 底部表单 */
+.sheetwrap{position:fixed;inset:0;z-index:100;background:rgba(12,18,28,.45);display:none;align-items:flex-end}
+.sheetwrap.on{display:flex}
+.sheetwrap .sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheetwrap .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheetwrap .head b{font-size:16px}
+.sheetwrap .head button{background:0;border:0;font-size:22px;color:var(--sub);line-height:1;padding:4px 6px}
+.picpick{display:flex;gap:12px;align-items:center}
+.picpick .pv{width:84px;height:84px;border-radius:12px;background:#f3f5f9;overflow:hidden;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;color:#b8c2d2;font-size:12px}
+.picpick .pv img{width:100%;height:100%;object-fit:cover}
+.batcharea{min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.preview{max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;font-size:12.5px}
+.preview table{width:100%;border-collapse:collapse}
+.preview th,.preview td{padding:6px 8px;border-bottom:1px solid #f0f2f6;text-align:left;white-space:nowrap}
+.preview th{background:#f7f9fc;color:var(--sub);font-weight:600;position:sticky;top:0}
+.preview .skip{color:#c2382f}
+
+/* 大图 */
+#zoom{position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;object-fit:contain}
+
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:rgba(20,27,38,.92);color:#fff;padding:9px 16px;border-radius:20px;font-size:13.5px;z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .18s;max-width:86vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>配货查询</h1>
+  <span class="tag" id="hdrCount">0 个商品</span>
+</header>
+
+<main>
+  <!-- 商品 -->
+  <section class="view on" id="v-goods">
+    <div class="card">
+      <h2>扫条码建档</h2>
+      <button class="btn primary block" id="btnScanNew">📷 扫条形码建立新商品</button>
+      <div class="hint mt8">扫到已有条码会直接打开该商品改资料；扫到新条码就填 4 项资料存起来，存完自动回到扫码，可连着扫。</div>
+      <div class="row mt10">
+        <input id="inNewBc" placeholder="也可以手动输入 / 粘贴条码" autocomplete="off">
+        <button class="btn sm" id="btnNewFromBc">建档</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>商品资料库 <span class="tag" id="listCount">0</span></h2>
+      <input id="inSearch" type="search" placeholder="搜货号 / 条形码 / 品名" autocomplete="off">
+      <div class="row mt10">
+        <button class="btn ghost sm" id="btnAddManual" style="flex:1">＋ 手动新增</button>
+        <button class="btn ghost sm" id="btnBatch" style="flex:1">批量粘贴录入</button>
+      </div>
+    </div>
+    <div class="card" style="padding:2px 6px" id="goodsList"></div>
+  </section>
+
+  <!-- 查询 -->
+  <section class="view" id="v-search">
+    <div class="card">
+      <h2>扫码查询</h2>
+      <button class="btn primary block" id="btnScanSearch">📷 扫条形码查询</button>
+      <div class="field mt10" style="margin-bottom:0">
+        <label>按货号 / 条形码 / 品名查</label>
+        <input id="inQuery" type="search" placeholder="例如 3341 或 5906040033419" autocomplete="off">
+      </div>
+    </div>
+    <div id="searchInfo" class="hint" style="padding:0 6px 8px"></div>
+    <div id="searchList"></div>
+  </section>
+
+  <!-- 备份 -->
+  <section class="view" id="v-backup">
+    <div class="card">
+      <h2>导出备份</h2>
+      <button class="btn block" id="btnExportJson">导出备份文件（.json）</button>
+      <div class="hint mt8">导出的是商品资料 + 单据数据，和电脑版备份格式完全一样，可以直接互相导入。</div>
+    </div>
+    <div class="card">
+      <h2>导入 / 恢复</h2>
+      <button class="btn block" id="btnImportJson">选择备份文件恢复</button>
+      <div class="hint mt8">同货号商品以导入的为准。手机和电脑各自存本机，用「导出 → 导入」互相搬。</div>
+    </div>
+    <div class="card">
+      <h2>危险操作</h2>
+      <button class="btn red block" id="btnWipe">清空本机数据（回到初始 177 个商品）</button>
+    </div>
+    <div class="card">
+      <h2>关于</h2>
+      <div class="hint">配货查询 1.0 · 手机版（商品 / 查询 / 备份，无开单）<br>内置相机扫码，断网也能用。</div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-view="goods"><span class="ic">📦</span>商品</button>
+  <button data-view="search"><span class="ic">🔍</span>查询</button>
+  <button data-view="backup"><span class="ic">⚙️</span>备份</button>
+</nav>
+
+<!-- 扫码 -->
+<div class="scan" id="scanWrap">
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="ui">
+    <div class="top"><span id="scanTitle">对准商品条形码</span><button id="scanClose">关闭</button></div>
+    <div class="frame"><i></i><i></i><i></i><i></i></div>
+    <div class="bot">
+      <button id="scanTorch">💡 手电</button>
+      <span class="msg" id="scanMsg">识别中…</span>
+      <button id="scanManual">手动输入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 商品表单 -->
+<div class="sheetwrap" id="goodsSheet">
+  <div class="sheet">
+    <div class="head"><b id="gsTitle">新增商品</b><button id="gsClose">×</button></div>
+    <div class="field"><label>货号（必填）</label><input id="gsNo" autocomplete="off"></div>
+    <div class="field"><label>条形码</label>
+      <div class="row"><input id="gsBc" autocomplete="off"><button class="btn sm" id="gsScan">扫</button></div>
+    </div>
+    <div class="field"><label>品名</label><input id="gsName" autocomplete="off"></div>
+    <div class="grid2">
+      <div class="field"><label>装数（每件几盒）</label><input id="gsPack" type="number" inputmode="numeric"></div>
+      <div class="field"><label>单价</label><input id="gsPrice" type="number" inputmode="decimal" step="0.01"></div>
+    </div>
+    <div class="field"><label>商品图片</label>
+      <div class="picpick">
+        <div class="pv" id="gsPv">无图</div>
+        <div style="flex:1">
+          <button class="btn ghost sm block" id="gsPick">选择图片</button>
+          <button class="btn red sm block mt8" id="gsClear">清除图片</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn primary block mt10" id="gsSave">保存</button>
+    <button class="btn red block mt8" id="gsDel" style="display:none">删除这个商品</button>
+  </div>
+</div>
+
+<!-- 批量录入 -->
+<div class="sheetwrap" id="batchSheet">
+  <div class="sheet">
+    <div class="head"><b>批量录入商品</b><button id="btClose">×</button></div>
+    <div class="hint" style="margin-bottom:9px">一行一个：条形码、货号、品名、装数、单价，用 Tab / 逗号 / 空格隔开，可直接从 Excel 复制粘进来。只有条形码也能录，货号品名之后再补。</div>
+    <textarea class="batcharea" id="btText" placeholder="5906040033419&#10;5906040099729	9972	文胸A	6	8"></textarea>
+    <div class="row mt10">
+      <button class="btn ghost sm" id="btParse" style="flex:1">预览</button>
+      <button class="btn green sm" id="btSave" style="flex:1">全部保存</button>
+    </div>
+    <div class="preview" id="btPrev" style="display:none"></div>
+  </div>
+</div>
+
+<div id="zoom"><img id="zoomImg" alt=""></div>
+<input type="file" id="fileImg" accept="image/*" style="display:none">
+<input type="file" id="fileJson" accept="application/json,.json" style="display:none">
+<div id="toast"></div>
+
+<script src="vendor/zxing.min.js"></script>
+<script>
+/* ===== 基础 ===== */
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v == null ? "" : v).replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : 0; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 1900); }
+function todayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+
+const SEED = [{"bc": "5906040127583", "no": "12758", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040127477", "no": "12747", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040099729", "no": "9972", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040127484", "no": "12748", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040099712", "no": "9971", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040099736", "no": "9974", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040090481", "no": "9048", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040006352", "no": "635", "name": "文胸A", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "5906040006338", "no": "633", "name": "文胸B", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040012261", "no": "81226", "name": "文胸B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040008417", "no": "0841", "name": "文胸B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040004525", "no": "0452", "name": "文胸B", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040033754", "no": "3375", "name": "文胸B", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040033778", "no": "3377", "name": "文胸B", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040090634", "no": "9063", "name": "文胸B", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040090450", "no": "9045", "name": "文胸B", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040008271", "no": "0827", "name": "文胸B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040004860", "no": "0486", "name": "文胸B", "pack": 6.0, "price": 14.5, "img": ""}, {"bc": "5906040024738", "no": "2473", "name": "文胸B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040006369", "no": "636", "name": "文胸B", "pack": 6.0, "price": 10.5, "img": ""}, {"bc": "5906040128696", "no": "12869", "name": "文胸B", "pack": 6.0, "price": 12.5, "img": ""}, {"bc": "5906040128726", "no": "12872", "name": "文胸B", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040033617", "no": "3361", "name": "文胸B", "pack": 6.0, "price": 12.5, "img": ""}, {"bc": "5906040005850", "no": "0585", "name": "文胸B", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040127545", "no": "12754", "name": "文胸B", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040090665", "no": "9066", "name": "文胸B", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040012193", "no": "81219", "name": "文胸B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040011820", "no": "81182", "name": "文胸B", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040128757", "no": "12875", "name": "文胸C", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040013190", "no": "1319", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040024721", "no": "2472", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040128702", "no": "12870", "name": "文胸C", "pack": 6.0, "price": 12.5, "img": ""}, {"bc": "5906040090658", "no": "9065", "name": "文胸C", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040090412", "no": "9041", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040090658", "no": "L9065", "name": "文胸C", "pack": 6.0, "price": 14.5, "img": ""}, {"bc": "5906040006314", "no": "631", "name": "文胸C", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "5906040126272", "no": "12627", "name": "文胸C", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040006376", "no": "637", "name": "文胸C", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "5906040006413", "no": "641", "name": "文胸C", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040033822", "no": "3382", "name": "文胸C", "pack": 6.0, "price": 13.5, "img": ""}, {"bc": "5906040005881", "no": "0588", "name": "文胸C", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040006017", "no": "0601", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040017129", "no": "1712", "name": "文胸C", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040006024", "no": "0602", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040012445", "no": "1244", "name": "文胸C", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040011226", "no": "81122", "name": "文胸C", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040008264", "no": "0826", "name": "文胸C", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040008295", "no": "0829", "name": "文胸C", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040008349", "no": "0834", "name": "文胸C", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040124964", "no": "12496", "name": "文胸C", "pack": 6.0, "price": 11.5, "img": ""}, {"bc": "5906040033051", "no": "3305", "name": "文胸C", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040033419", "no": "3341", "name": "文胸C", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040126180", "no": "12618", "name": "文胸C", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040090603", "no": "9060", "name": "文胸C", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040006307", "no": "630", "name": "文胸B", "pack": 6.0, "price": 10.5, "img": ""}, {"bc": "5906040090184", "no": "9018", "name": "文胸B", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "5906040033037", "no": "3303", "name": "文胸B", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040013220", "no": "1322", "name": "文胸D", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040012605", "no": "1260", "name": "文胸D", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040006383", "no": "638D", "name": "文胸D", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "5906040006383", "no": "638DD", "name": "文胸D", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040006000", "no": "0600", "name": "文胸D", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040012858", "no": "1285", "name": "文胸D", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040090573", "no": "9057", "name": "文胸D", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040032856", "no": "3285", "name": "文胸D", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "5906040033600", "no": "3360", "name": "文胸E", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040033471", "no": "3347", "name": "文胸E", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040008431", "no": "0843", "name": "文胸E", "pack": 6.0, "price": 16.0, "img": ""}, {"bc": "5906040010823", "no": "81082", "name": "文胸E", "pack": 6.0, "price": 13.0, "img": ""}, {"bc": "5906040010069", "no": "1006", "name": "文胸F", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040127576", "no": "12757", "name": "文胸E", "pack": 6.0, "price": 13.5, "img": ""}, {"bc": "5906040033792", "no": "3379", "name": "文胸套装D", "pack": 6.0, "price": 20.0, "img": ""}, {"bc": "5906040032917", "no": "3291", "name": "文胸套装C", "pack": 6.0, "price": 16.5, "img": ""}, {"bc": "5906040032924", "no": "3292", "name": "文胸套装C", "pack": 6.0, "price": 16.5, "img": ""}, {"bc": "5906040033815", "no": "3381", "name": "文胸套装B", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040008189", "no": "0818", "name": "文胸套装B", "pack": 6.0, "price": 23.0, "img": ""}, {"bc": "5906040033525", "no": "3352", "name": "文胸套装B", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040033853", "no": "3385", "name": "文胸套装B", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040010304", "no": "81030", "name": "文胸套装C", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040012940", "no": "1294", "name": "文胸套装D", "pack": 6.0, "price": 23.0, "img": ""}, {"bc": "5906040080734", "no": "8073", "name": "文胸套装C", "pack": 6.0, "price": 16.5, "img": ""}, {"bc": "5906040033556", "no": "3355", "name": "文胸套装C", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040094571", "no": "6014", "name": "文胸套装B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040094571", "no": "6013", "name": "文胸套装B", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "5906040000121", "no": "0012", "name": "无钢圈", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040000275", "no": "0027", "name": "无钢圈", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040000220", "no": "0022", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040000107", "no": "010", "name": "无钢圈", "pack": 6.0, "price": 22.0, "img": ""}, {"bc": "5906040000022", "no": "002", "name": "无钢圈", "pack": 6.0, "price": 20.0, "img": ""}, {"bc": "5906040092010", "no": "9201", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040096032", "no": "9603", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040000299", "no": "0029", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040000268", "no": "0026", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040000152", "no": "0015", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040083896", "no": "8389", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040000138", "no": "0013", "name": "无钢圈", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040083803", "no": "8380", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040003221", "no": "322", "name": "无钢圈", "pack": 6.0, "price": 23.0, "img": ""}, {"bc": "5906040096025", "no": "9602", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040000176", "no": "0017", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "5906040096018", "no": "9601", "name": "无钢圈", "pack": 6.0, "price": 21.0, "img": ""}, {"bc": "5906040083858", "no": "8385", "name": "无钢圈", "pack": 6.0, "price": 22.0, "img": ""}, {"bc": "5906040000237", "no": "0023", "name": "无钢圈", "pack": 6.0, "price": 18.0, "img": ""}, {"bc": "5906040000169", "no": "0016", "name": "无钢圈", "pack": 6.0, "price": 19.0, "img": ""}, {"bc": "6895548405769", "no": "40576", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6895548648180", "no": "4818", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6440715490040", "no": "9004", "name": "情趣袜子", "pack": 6.0, "price": 9.0, "img": ""}, {"bc": "6934126460025", "no": "6002-4", "name": "情趣袜子", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6440717890015", "no": "9001", "name": "情趣袜子", "pack": 6.0, "price": 7.0, "img": ""}, {"bc": "6934126460025", "no": "6002-1", "name": "情趣袜子", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6981123590026", "no": "9002", "name": "情趣袜子", "pack": 6.0, "price": 7.0, "img": ""}, {"bc": "6934126305043", "no": "504-1", "name": "情趣袜子", "pack": 6.0, "price": 7.5, "img": ""}, {"bc": "6440715690013", "no": "9001-BW", "name": "情趣袜子", "pack": 6.0, "price": 7.0, "img": ""}, {"bc": "6440717850286", "no": "5028", "name": "情趣袜子", "pack": 6.0, "price": 6.0, "img": ""}, {"bc": "3440715406419", "no": "40641", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715406334", "no": "40633", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6934126447484", "no": "4748", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6934126407013", "no": "40701", "name": "情趣袜子", "pack": 6.0, "price": 6.0, "img": ""}, {"bc": "6934126390032", "no": "9003", "name": "情趣袜子", "pack": 6.0, "price": 7.0, "img": ""}, {"bc": "3440715406358", "no": "40635", "name": "情趣袜子", "pack": 6.0, "price": 9.0, "img": ""}, {"bc": "3440715550976", "no": "5097", "name": "情趣袜子", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "3440715551287", "no": "5128", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715406341", "no": "40634", "name": "情趣袜子", "pack": 6.0, "price": 5.0, "img": ""}, {"bc": "3440715404095", "no": "40409", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6895548405820", "no": "40582", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715557364", "no": "5736", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715456391", "no": "5099", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715451426", "no": "45142", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715450238", "no": "5023", "name": "情趣袜子", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "3440715850939", "no": "5093", "name": "情趣袜子", "pack": 6.0, "price": 8.0, "img": ""}, {"bc": "3443815402930", "no": "40293", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715401063", "no": "40106", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715402954", "no": "40295", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6440715456398", "no": "45639", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715403241", "no": "40324", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6895548405837", "no": "40538", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715404538", "no": "40453", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715402893", "no": "40289", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6895548405721", "no": "40572", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715403081", "no": "40308", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "6934126402834", "no": "40283", "name": "情趣袜子", "pack": 6.0, "price": 5.0, "img": ""}, {"bc": "3440715606369", "no": "40636", "name": "情趣袜子", "pack": 6.0, "price": 4.5, "img": ""}, {"bc": "3440715665021", "no": "502", "name": "情趣袜子", "pack": 6.0, "price": 4.0, "img": ""}, {"bc": "3440715655015", "no": "501", "name": "情趣袜子", "pack": 6.0, "price": 4.0, "img": ""}, {"bc": "3440715665045", "no": "504", "name": "情趣袜子", "pack": 6.0, "price": 4.0, "img": ""}, {"bc": "3440715665038", "no": "503", "name": "情趣袜子", "pack": 6.0, "price": 4.0, "img": ""}, {"bc": "6895546611001", "no": "61100", "name": "情趣内衣", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "6895546608100", "no": "60810", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895546607752", "no": "60775蓝", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546011467", "no": "601146", "name": "情趣内衣", "pack": 6.0, "price": 9.0, "img": ""}, {"bc": "6895546605567", "no": "60556", "name": "情趣内衣", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "6895546609527", "no": "60952", "name": "情趣内衣", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "6895546609503", "no": "60950", "name": "情趣内衣", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "6895546608636", "no": "60863", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546607479", "no": "60747", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895546010002", "no": "601000", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546609541", "no": "60954", "name": "情趣内衣", "pack": 6.0, "price": 14.0, "img": ""}, {"bc": "6895546703607", "no": "70360", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895567651659", "no": "65165", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895548702462", "no": "70246", "name": "情趣内衣", "pack": 6.0, "price": 9.0, "img": ""}, {"bc": "6895546703744", "no": "70374", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546683077", "no": "8307", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546607752", "no": "60775红", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546607653", "no": "60765", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895548656345", "no": "65634", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546751431", "no": "65143", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895546606793", "no": "60679", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546702945", "no": "70294", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895546660290", "no": "6029绿", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546612800", "no": "61280", "name": "情趣内衣", "pack": 6.0, "price": 15.0, "img": ""}, {"bc": "6895546605420", "no": "60542", "name": "情趣内衣", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "6895546604805", "no": "60480", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895546607219", "no": "60721", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}, {"bc": "6895546703652", "no": "70365", "name": "情趣内衣", "pack": 6.0, "price": 9.0, "img": ""}, {"bc": "6895548661226", "no": "6122", "name": "情趣内衣", "pack": 6.0, "price": 11.0, "img": ""}, {"bc": "6895546860294", "no": "6029黑", "name": "情趣内衣", "pack": 6.0, "price": 12.0, "img": ""}, {"bc": "6895576013363", "no": "601336", "name": "情趣内衣", "pack": 6.0, "price": 10.0, "img": ""}];;
+
+/* ===== 存储层：优先 IndexedDB，失败退回 localStorage（和电脑版同名同结构） ===== */
+let useIDB = false, DB = {};
+function idbOpen(){
+  return new Promise((res, rej) => {
+    let req;
+    try { req = indexedDB.open("peihuo-db", 1); } catch (e) { rej(e); return; }
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains("products")) db.createObjectStore("products", { keyPath: "no" });
+      if (!db.objectStoreNames.contains("orders")) db.createObjectStore("orders", { keyPath: "id" });
+    };
+    req.onsuccess = () => { DB.db = req.result; res(); };
+    req.onerror = () => rej(req.error);
+    req.onblocked = () => rej(new Error("indexeddb blocked"));
+  });
+}
+function idbAll(name){
+  return new Promise((res, rej) => {
+    const r = DB.db.transaction(name, "readonly").objectStore(name).getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  });
+}
+function idbPutMany(name, arr){
+  return new Promise((res, rej) => {
+    if (!arr.length) { res(); return; }
+    const tx = DB.db.transaction(name, "readwrite"), st = tx.objectStore(name);
+    arr.forEach(o => st.put(o));
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+function idbDelete(name, key){
+  return new Promise((res, rej) => {
+    const tx = DB.db.transaction(name, "readwrite");
+    tx.objectStore(name).delete(key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+function idbClear(name){
+  return new Promise((res, rej) => {
+    const tx = DB.db.transaction(name, "readwrite");
+    tx.objectStore(name).clear();
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+const lsKey = name => "peihuo:" + name;
+function lsRead(name){ try { const v = JSON.parse(localStorage.getItem(lsKey(name)) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function lsWrite(name, arr){ try { localStorage.setItem(lsKey(name), JSON.stringify(arr)); } catch (e) { throw new Error("本机存储写满了，图片太多或太大，先导出备份再精简图片"); } }
+const recKey = (o, name) => name === "products" ? o.no : o.id;
+async function initStore(){ try { await idbOpen(); useIDB = true; } catch (e) { useIDB = false; } }
+function dbAll(name){ return useIDB ? idbAll(name) : Promise.resolve(lsRead(name)); }
+function dbPutMany(name, arr){
+  if (useIDB) return idbPutMany(name, arr);
+  return Promise.resolve().then(() => {
+    const m = new Map(lsRead(name).map(o => [recKey(o, name), o]));
+    arr.forEach(o => m.set(recKey(o, name), o));
+    lsWrite(name, Array.from(m.values()));
+  });
+}
+function dbDelete(name, key){
+  if (useIDB) return idbDelete(name, key);
+  return Promise.resolve().then(() => { lsWrite(name, lsRead(name).filter(o => recKey(o, name) !== key)); });
+}
+function dbClear(name){
+  if (useIDB) return idbClear(name);
+  return Promise.resolve().then(() => { lsWrite(name, []); });
+}
+
+function normProduct(p){
+  return { no: String(p.no == null ? "" : p.no).trim(), bc: String(p.bc == null ? "" : p.bc).trim(),
+    name: String(p.name == null ? "" : p.name).trim(), pack: num(p.pack), price: num(p.price), img: p.img || "" };
+}
+
+/* ===== 状态 ===== */
+const S = { products: [], orders: [], byNo: new Map(), byBc: new Map(), view: "goods",
+  editNo: null, tmpImg: "", scanMode: null, reader: null, lastCode: "", lastAt: 0,
+  torch: false, rescanAfterSave: false, batchRows: [] };
+
+function reindex(){
+  S.byNo = new Map(); S.byBc = new Map();
+  S.products.forEach(p => {
+    S.byNo.set(p.no, p); if (p.no) S.byNo.set(p.no.toLowerCase(), p);
+    if (p.bc) { S.byBc.set(p.bc, p); S.byBc.set(p.bc.toLowerCase(), p); }
+  });
+}
+function findProduct(q){
+  const v = String(q == null ? "" : q).trim();
+  if (!v) return null;
+  return S.byNo.get(v) || S.byNo.get(v.toLowerCase()) || S.byBc.get(v) || S.byBc.get(v.toLowerCase()) || null;
+}
+
+/* ===== 视图切换 ===== */
+function switchView(v){
+  S.view = v;
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  if (v === "goods") renderGoods();
+  if (v === "search") renderSearch();
+  window.scrollTo(0, 0);
+}
+
+/* ===== 商品列表 ===== */
+function refreshCounts(){
+  $("hdrCount").textContent = S.products.length + " 个商品";
+  $("listCount").textContent = S.products.length;
+}
+function thumbHtml(img, cls){
+  return img ? `<img src="${esc(img)}" alt="">` : `<span>无图</span>`;
+}
+function renderGoods(){
+  const q = ($("inSearch").value || "").trim().toLowerCase();
+  let list = S.products;
+  if (q) list = list.filter(p => (p.no || "").toLowerCase().includes(q) || (p.bc || "").includes(q) || (p.name || "").toLowerCase().includes(q));
+  const wrap = $("goodsList");
+  if (!list.length) { wrap.innerHTML = `<div class="empty">${q ? "没有匹配的商品" : "还没有商品，点上面扫码建档"}</div>`; refreshCounts(); return; }
+  wrap.innerHTML = list.map(p => `
+    <div class="goods" data-no="${esc(p.no)}">
+      <div class="thumb">${thumbHtml(p.img)}</div>
+      <div class="gmeta">
+        <div class="gno">${esc(p.no)}</div>
+        <div class="gname">${esc(p.name || "（未填品名）")}</div>
+        <div class="gbc">${esc(p.bc || "无条码")}</div>
+      </div>
+      <div class="gright"><div class="gprice">¥${p.price.toFixed(2)}</div><div class="gpack">装数 ${p.pack || 0}</div></div>
+    </div>`).join("");
+  refreshCounts();
+}
+
+/* ===== 查询 ===== */
+function renderSearch(){
+  const q = ($("inQuery").value || "").trim().toLowerCase();
+  const info = $("searchInfo"), wrap = $("searchList");
+  if (!q) {
+    info.textContent = "输入货号 / 条形码 / 品名，或点上方按钮扫条形码查询。共 " + S.products.length + " 个商品。";
+    wrap.innerHTML = "";
+    return;
+  }
+  const list = S.products.filter(p => (p.no || "").toLowerCase().includes(q) || (p.bc || "").includes(q) || (p.name || "").toLowerCase().includes(q));
+  info.textContent = list.length ? `找到 ${list.length} 个商品` : "";
+  if (!list.length) { wrap.innerHTML = `<div class="empty">没查到「${esc(q)}」，换个货号或扫条码试试</div>`; return; }
+  wrap.innerHTML = list.slice(0, 60).map(p => `
+    <div class="hit" data-no="${esc(p.no)}">
+      <div class="top">
+        <div class="bigthumb" data-img="${p.img ? esc(p.img) : ""}">${thumbHtml(p.img)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="no">${esc(p.no)}</div>
+          <div class="name">${esc(p.name || "（未填品名）")}</div>
+          <div class="kv" style="margin-top:8px">装数 <b>${p.pack || 0}</b> · 单价 <b>¥${p.price.toFixed(2)}</b></div>
+          <div class="bc">${esc(p.bc || "无条码")}</div>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+/* ===== 商品表单 ===== */
+function paintPv(){
+  const pv = $("gsPv");
+  pv.innerHTML = S.tmpImg ? `<img src="${esc(S.tmpImg)}" alt="">` : "无图";
+}
+function openGoods(no, preBc){
+  const p = no ? findProduct(no) : null;
+  S.editNo = p ? p.no : null;
+  $("gsTitle").textContent = p ? "编辑商品" : "新增商品";
+  $("gsNo").value = p ? p.no : "";
+  $("gsBc").value = p ? p.bc : (preBc || "");
+  $("gsName").value = p ? p.name : "";
+  $("gsPack").value = p ? (p.pack || "") : "";
+  $("gsPrice").value = p ? (p.price || "") : "";
+  S.tmpImg = p ? p.img : "";
+  paintPv();
+  $("gsDel").style.display = p ? "block" : "none";
+  $("goodsSheet").classList.add("on");
+  if (!p) setTimeout(() => $("gsNo").focus(), 250);
+}
+async function saveGoods(){
+  const no = $("gsNo").value.trim();
+  if (!no) { toast("货号不能为空"); $("gsNo").focus(); return; }
+  const rec = normProduct({ no, bc: $("gsBc").value.trim(), name: $("gsName").value.trim(),
+    pack: $("gsPack").value, price: $("gsPrice").value, img: S.tmpImg });
+  if (!S.editNo && S.byNo.has(rec.no)) { toast("货号 " + rec.no + " 已存在，改一下货号"); return; }
+  if (S.editNo && S.editNo !== rec.no) {
+    await dbDelete("products", S.editNo);
+    S.products = S.products.filter(p => p.no !== S.editNo);
+  }
+  const idx = S.products.findIndex(p => p.no === rec.no);
+  if (idx >= 0) S.products[idx] = rec; else S.products.push(rec);
+  await dbPutMany("products", [rec]);
+  reindex(); renderGoods(); renderSearch();
+  $("goodsSheet").classList.remove("on");
+  toast("已保存 " + rec.no);
+  if (S.rescanAfterSave) { S.rescanAfterSave = false; setTimeout(() => openScan("new"), 500); }
+}
+async function deleteGoods(){
+  if (!S.editNo) return;
+  if (!confirm("确定删除商品 " + S.editNo + " ？")) return;
+  await dbDelete("products", S.editNo);
+  S.products = S.products.filter(p => p.no !== S.editNo);
+  reindex(); renderGoods(); renderSearch();
+  $("goodsSheet").classList.remove("on");
+  toast("已删除");
+}
+
+/* ===== 图片压缩 ===== */
+function compressImg(file, cb){
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const max = 640;
+    let w = img.width, h = img.height;
+    if (Math.max(w, h) > max) { const r = max / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    cb(cv.toDataURL("image/jpeg", 0.82));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("这张图片读不了"); };
+  img.src = url;
+}
+
+/* ===== 批量录入 ===== */
+function parseBatch(text){
+  const rows = [];
+  String(text || "").split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    let parts;
+    if (t.includes("\t")) parts = t.split(/\t+/);
+    else if (/[,，;；]/.test(t)) parts = t.split(/[,，;；]+/);
+    else parts = t.split(/\s{1,}/);
+    parts = parts.map(x => (x || "").trim());
+    const bc = parts[0] || "", no = parts[1] || "", name = parts[2] || "";
+    const pack = num(parts[3]), price = num(parts[4]);
+    if (!bc && !no) return;
+    const exist = findProduct(no || bc);
+    rows.push({ bc, no: no || bc, name, pack, price, skip: !!exist });
+  });
+  return rows;
+}
+function renderBatchPreview(rows){
+  const box = $("btPrev");
+  if (!rows.length) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = `<table><tr><th>条形码</th><th>货号</th><th>品名</th><th>装数</th><th>单价</th><th>状态</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.bc)}</td><td>${esc(r.no)}</td><td>${esc(r.name)}</td><td>${r.pack || ""}</td><td>${r.price || ""}</td>
+      <td class="${r.skip ? "skip" : ""}">${r.skip ? "已有，跳过" : "新增"}</td></tr>`).join("") + `</table>`;
+}
+async function saveBatch(){
+  const rows = S.batchRows;
+  if (!rows.length) { toast("先点预览看看数据"); return; }
+  const recs = rows.filter(r => !r.skip).map(r => normProduct(r));
+  if (!recs.length) { toast("没有可新增的行"); return; }
+  await dbPutMany("products", recs);
+  const map = new Map(S.products.map(p => [p.no, p]));
+  recs.forEach(p => map.set(p.no, p));
+  S.products = Array.from(map.values());
+  reindex(); renderGoods(); renderSearch();
+  $("batchSheet").classList.remove("on");
+  $("btText").value = ""; $("btPrev").style.display = "none"; S.batchRows = [];
+  toast("已新增 " + recs.length + " 个商品");
+}
+
+/* ===== 相机扫码 ===== */
+function stopScan(){
+  try { if (S.reader) S.reader.reset(); } catch (e) {}
+  const v = $("scanVideo");
+  try { if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; } } catch (e) {}
+  $("scanWrap").classList.remove("on");
+  S.torch = false;
+}
+async function openScan(mode){
+  S.scanMode = mode;
+  S.lastCode = ""; S.lastAt = 0;
+  $("scanTitle").textContent = mode === "search" ? "对准条形码查询" : (mode === "edit" ? "扫商品条形码" : "对准商品条形码");
+  $("scanMsg").textContent = "识别中…";
+  $("scanWrap").classList.add("on");
+  const video = $("scanVideo");
+  if (!window.ZXing) { toast("扫码组件没加载，请手动输入"); stopScan(); return; }
+  try {
+    if (!S.reader) {
+      S.reader = new ZXing.BrowserMultiFormatReader(null, 300);
+      try {
+        S.reader.hints = new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+          ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+          ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
+          ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39,
+          ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODABAR]]]);
+      } catch (e) {}
+    }
+    await S.reader.decodeFromConstraints(
+      { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+      video,
+      (result) => { if (result) onScanned(result.getText()); }
+    );
+    $("scanMsg").textContent = "对准条码，保持 10-20 厘米";
+  } catch (e) {
+    stopScan();
+    const msg = String(e && e.message || e);
+    if (/NotAllowed|denied|Permission/i.test(msg)) toast("相机权限被拒绝：请到 设置 › 隐私 › 相机 里给这个 App 打开权限");
+    else toast("相机打不开：" + msg.slice(0, 60) + "（可用蓝牙扫码枪或手动输入）");
+  }
+}
+function onScanned(code){
+  const now = Date.now();
+  if (code === S.lastCode && now - S.lastAt < 1200) return;
+  S.lastCode = code; S.lastAt = now;
+  try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
+  const mode = S.scanMode;
+  stopScan();
+  if (mode === "search") {
+    switchView("search");
+    $("inQuery").value = code;
+    renderSearch();
+    const hit = findProduct(code);
+    toast(hit ? "查到 " + hit.no : "没查到 " + code);
+  } else if (mode === "edit") {
+    $("gsBc").value = code;
+    toast("已填入条形码 " + code);
+  } else {
+    const p = findProduct(code);
+    if (p) { openGoods(p.no); toast("已有该条码，直接编辑"); }
+    else { openGoods(null, code); S.rescanAfterSave = true; toast("新条码，填资料保存"); }
+  }
+}
+
+/* ===== 备份 ===== */
+function exportJson(){
+  const data = { app: "配货开单", exportedAt: new Date().toISOString(), products: S.products, orders: S.orders };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "配货备份_" + todayStr() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("已导出备份");
+}
+async function importJson(file){
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || (!Array.isArray(data.products) && !Array.isArray(data.orders))) throw new Error("格式不对");
+    let np = 0, no = 0;
+    if (Array.isArray(data.products)) {
+      const arr = data.products.map(normProduct).filter(p => p.no);
+      await dbPutMany("products", arr);
+      const map = new Map(S.products.map(p => [p.no, p]));
+      arr.forEach(p => map.set(p.no, p));
+      S.products = Array.from(map.values()); np = arr.length;
+    }
+    if (Array.isArray(data.orders)) {
+      const arr = data.orders.filter(o => o && o.id && Array.isArray(o.lines));
+      if (arr.length) { await dbPutMany("orders", arr); S.orders = Array.from(new Map([...S.orders, ...arr].map(o => [o.id, o])).values()); }
+      no = arr.length;
+    }
+    reindex(); renderGoods(); renderSearch();
+    toast("已恢复：商品 " + np + " 个，单据 " + no + " 张");
+  } catch (e) { toast("备份文件读不了：" + e.message); }
+}
+
+/* ===== 绑定 ===== */
+function bindUI(){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+  $("btnScanNew").addEventListener("click", () => openScan("new"));
+  $("btnNewFromBc").addEventListener("click", () => {
+    const bc = $("inNewBc").value.trim();
+    if (!bc) { toast("先输入条码"); return; }
+    const p = findProduct(bc);
+    if (p) { openGoods(p.no); $("inNewBc").value = ""; toast("已有该商品，打开编辑"); }
+    else { openGoods(null, bc); $("inNewBc").value = ""; }
+  });
+  $("inNewBc").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("btnNewFromBc").click(); } });
+
+  $("inSearch").addEventListener("input", renderGoods);
+  $("btnAddManual").addEventListener("click", () => openGoods(null, ""));
+  $("btnBatch").addEventListener("click", () => { S.batchRows = []; $("btPrev").style.display = "none"; $("batchSheet").classList.add("on"); });
+
+  $("goodsList").addEventListener("click", e => {
+    const row = e.target.closest(".goods");
+    if (!row) return;
+    const thumb = e.target.closest(".thumb");
+    const p = findProduct(row.dataset.no);
+    if (thumb && p && p.img) { $("zoomImg").src = p.img; $("zoom").classList.add("on"); return; }
+    openGoods(row.dataset.no);
+  });
+
+  $("gsClose").addEventListener("click", () => { S.rescanAfterSave = false; $("goodsSheet").classList.remove("on"); });
+  $("goodsSheet").addEventListener("click", e => { if (e.target === $("goodsSheet")) { S.rescanAfterSave = false; $("goodsSheet").classList.remove("on"); } });
+  $("gsScan").addEventListener("click", () => openScan("edit"));
+  $("gsSave").addEventListener("click", saveGoods);
+  $("gsDel").addEventListener("click", deleteGoods);
+  $("gsPick").addEventListener("click", () => $("fileImg").click());
+  $("gsClear").addEventListener("click", () => { S.tmpImg = ""; paintPv(); });
+  $("fileImg").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) compressImg(f, url => { S.tmpImg = url; paintPv(); });
+    e.target.value = "";
+  });
+
+  $("btParse").addEventListener("click", () => { S.batchRows = parseBatch($("btText").value); renderBatchPreview(S.batchRows); if (!S.batchRows.length) toast("没解析到数据"); });
+  $("btSave").addEventListener("click", saveBatch);
+  $("btClose").addEventListener("click", () => $("batchSheet").classList.remove("on"));
+  $("batchSheet").addEventListener("click", e => { if (e.target === $("batchSheet")) $("batchSheet").classList.remove("on"); });
+
+  $("btnScanSearch").addEventListener("click", () => openScan("search"));
+  $("inQuery").addEventListener("input", renderSearch);
+  $("searchList").addEventListener("click", e => {
+    const hit = e.target.closest(".hit");
+    if (!hit) return;
+    const thumb = e.target.closest(".bigthumb");
+    const img = thumb && thumb.dataset.img;
+    if (img) { $("zoomImg").src = img; $("zoom").classList.add("on"); return; }
+    openGoods(hit.dataset.no);
+  });
+
+  $("scanClose").addEventListener("click", stopScan);
+  $("scanManual").addEventListener("click", () => {
+    const mode = S.scanMode;
+    stopScan();
+    if (mode === "search") { switchView("search"); setTimeout(() => $("inQuery").focus(), 200); }
+    else if (mode === "edit") { setTimeout(() => $("gsBc").focus(), 200); }
+    else { setTimeout(() => $("inNewBc").focus(), 200); }
+  });
+  $("scanTorch").addEventListener("click", async () => {
+    const v = $("scanVideo");
+    const tr = v.srcObject && v.srcObject.getVideoTracks && v.srcObject.getVideoTracks()[0];
+    if (!tr) { toast("相机还没准备好"); return; }
+    try {
+      S.torch = !S.torch;
+      await tr.applyConstraints({ advanced: [{ torch: S.torch }] });
+      $("scanTorch").textContent = S.torch ? "💡 关闭手电" : "💡 手电";
+    } catch (e) { toast("这台设备不支持手电"); }
+  });
+
+  $("zoom").addEventListener("click", () => $("zoom").classList.remove("on"));
+
+  $("btnExportJson").addEventListener("click", exportJson);
+  $("btnImportJson").addEventListener("click", () => $("fileJson").click());
+  $("fileJson").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) importJson(f); e.target.value = ""; });
+  $("btnWipe").addEventListener("click", async () => {
+    if (!confirm("会清空本机全部商品资料，确定？")) return;
+    if (!confirm("再确认一次：清空后只能用备份文件恢复。")) return;
+    await dbClear("orders"); await dbClear("products");
+    S.orders = []; S.products = SEED.map(normProduct);
+    await dbPutMany("products", S.products);
+    reindex(); renderGoods(); renderSearch();
+    toast("已清空，商品恢复为初始资料");
+  });
+}
+
+/* ===== 启动 ===== */
+(async () => {
+  bindUI();
+  await initStore();
+  let ps = await dbAll("products");
+  if (!ps.length && SEED.length) { ps = SEED.map(normProduct); await dbPutMany("products", ps); }
+  S.products = ps.map(normProduct);
+  S.orders = await dbAll("orders");
+  reindex(); renderGoods(); refreshCounts(); renderSearch();
+  if (!useIDB) console.warn("IndexedDB 不可用，已退回 localStorage");
+})();
+
+window.addEventListener("unhandledrejection", e => {
+  const msg = e.reason && e.reason.message ? e.reason.message : "操作失败，请重试";
+  toast(msg);
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
