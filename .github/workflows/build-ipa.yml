@@ -48,28 +48,8 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add ios
 
-          # 直接重写 Podfile，明确最低 iOS 15.5（模板默认 14.0，ML Kit 扫码库要求 15.5）
-          cat > ios/App/Podfile <<'PODFILE'
-          require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
-
-          platform :ios, '15.5'
-          use_frameworks!
-
-          install! 'cocoapods', :disable_input_output_paths => true
-
-          def capacitor_pods
-            pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
-            pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
-          end
-
-          target 'App' do
-            capacitor_pods
-          end
-
-          post_install do |installer|
-            assertDeploymentTarget(installer)
-          end
-          PODFILE
+          # 用仓库内模板覆盖 Podfile，明确最低 iOS 15.5
+          cp Podfile.template ios/App/Podfile
 
           # 工程内部署目标一并抬到 15.5
           PBX=$(find ios/App -name project.pbxproj | head -1)
@@ -78,9 +58,27 @@ jobs:
 
           echo '=== Podfile ==='
           cat ios/App/Podfile
+          echo '=== pbxproj deployment targets ==='
+          grep -n IPHONEOS_DEPLOYMENT_TARGET "$PBX" || true
+          echo '=== pod version ==='
+          pod --version
 
-          npx cap sync ios
+          npx cap copy ios
           cd ios/App && pod install --repo-update || pod install
+
+      - name: 调试产物（无论成败都上传）
+        if: always()
+        run: |
+          mkdir -p debug
+          cp ios/App/Podfile debug/Podfile 2>/dev/null || true
+          cp ios/App/Podfile.lock debug/Podfile.lock 2>/dev/null || true
+          find ios/App -name project.pbxproj -exec cp {} debug/project.pbxproj \; 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debug-podfile
+          path: debug
 
       - name: 写相机权限
         run: |
