@@ -26,7 +26,11 @@ jobs:
             "name": "peihuo-chaxun",
             "version": "1.0.0",
             "private": true,
-            "dependencies": { "@capacitor/core": "^7.0.0", "@capacitor/ios": "^7.0.0" },
+            "dependencies": {
+              "@capacitor/core": "^7.0.0",
+              "@capacitor/ios": "^7.0.0",
+              "@capacitor-mlkit/barcode-scanning": "7.5.0"
+            },
             "devDependencies": { "@capacitor/cli": "^7.0.0" }
           }
           EOF
@@ -44,6 +48,8 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add ios
           npx cap sync ios
+          sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" ios/App/Podfile
+          grep platform ios/App/Podfile
           cd ios/App && pod install --repo-update || pod install
 
       - name: 写相机权限
@@ -59,6 +65,7 @@ jobs:
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
             -configuration Release -sdk iphoneos \
             -archivePath build/App.xcarchive archive \
+            IPHONEOS_DEPLOYMENT_TARGET=15.5 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" | tail -30
 
