@@ -47,13 +47,38 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add ios
-          if grep -q "platform :ios" ios/App/Podfile; then
-            sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" ios/App/Podfile
-          else
-            { echo "platform :ios, '15.5'"; cat ios/App/Podfile; } > ios/App/Podfile.tmp && mv ios/App/Podfile.tmp ios/App/Podfile
-          fi
-          echo '--- Podfile head ---'
-          head -5 ios/App/Podfile
+
+          # 直接重写 Podfile，明确最低 iOS 15.5（模板默认 14.0，ML Kit 扫码库要求 15.5）
+          cat > ios/App/Podfile <<'PODFILE'
+          require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
+
+          platform :ios, '15.5'
+          use_frameworks!
+
+          install! 'cocoapods', :disable_input_output_paths => true
+
+          def capacitor_pods
+            pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
+            pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
+          end
+
+          target 'App' do
+            capacitor_pods
+          end
+
+          post_install do |installer|
+            assertDeploymentTarget(installer)
+          end
+          PODFILE
+
+          # 工程内部署目标一并抬到 15.5
+          PBX=$(find ios/App -name project.pbxproj | head -1)
+          echo "pbxproj: $PBX"
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [^;]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/g' "$PBX"
+
+          echo '=== Podfile ==='
+          cat ios/App/Podfile
+
           npx cap sync ios
           cd ios/App && pod install --repo-update || pod install
 
