@@ -49,15 +49,18 @@ jobs:
         run: |
           npm install --no-audit --no-fund
 
-          # 先把 Capacitor 自带模板的最低部署目标从 14.0 抬到 15.5，再生成工程
-          # （cap copy/update 会按模板重置 Podfile，事后覆盖会被冲掉，必须改模板源头）
-          TPL_POD=$(find node_modules/@capacitor/ios -path "*ios-pods-template/App/Podfile" | head -1)
-          echo "template pod: $TPL_POD"
-          sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" "$TPL_POD"
-          find node_modules/@capacitor/ios -path "*ios-pods-template/project.pbxproj" -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [^;]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/g' {} \;
+          # CLI 内置 iOS 模板是 tar.gz 归档；先解开把最低部署目标抬到 15.5 再压回，
+          # 否则 cap add 会从归档重置成默认 14.0，而 MLKit 7.0.0 要求 15.5+
+          TAR=$(find node_modules/@capacitor/cli/assets -name "ios-pods-template.tar.gz" | head -1)
+          echo "template tar: $TAR"
+          rm -rf /tmp/ios-tpl && mkdir -p /tmp/ios-tpl
+          tar -xzf "$TAR" -C /tmp/ios-tpl
+          sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" /tmp/ios-tpl/App/Podfile
+          find /tmp/ios-tpl -name project.pbxproj -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [^;]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/g' {} \;
+          tar -czf "$TAR" -C /tmp/ios-tpl .gitignore App
 
           npx cap add ios
-          npx cap copy ios
+          npx cap sync ios
 
           echo '=== Podfile ==='
           cat ios/App/Podfile
