@@ -29,6 +29,8 @@ jobs:
             "dependencies": {
               "@capacitor/core": "^7.0.0",
               "@capacitor/ios": "^7.0.0",
+              "@capacitor/filesystem": "^7.0.0",
+              "@capacitor/share": "^7.0.0",
               "@capacitor-mlkit/barcode-scanning": "7.5.0"
             },
             "devDependencies": { "@capacitor/cli": "^7.0.0" }
@@ -46,24 +48,24 @@ jobs:
       - name: 安装依赖并生成 iOS 工程
         run: |
           npm install --no-audit --no-fund
+
+          # 先把 Capacitor 自带模板的最低部署目标从 14.0 抬到 15.5，再生成工程
+          # （cap copy/update 会按模板重置 Podfile，事后覆盖会被冲掉，必须改模板源头）
+          TPL_POD=$(find node_modules/@capacitor/ios -path "*ios-pods-template/App/Podfile" | head -1)
+          echo "template pod: $TPL_POD"
+          sed -i '' "s/platform :ios, '[^']*'/platform :ios, '15.5'/" "$TPL_POD"
+          find node_modules/@capacitor/ios -path "*ios-pods-template/project.pbxproj" -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [^;]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/g' {} \;
+
           npx cap add ios
-
-          # 用仓库内模板覆盖 Podfile，明确最低 iOS 15.5
-          cp Podfile.template ios/App/Podfile
-
-          # 工程内部署目标一并抬到 15.5
-          PBX=$(find ios/App -name project.pbxproj | head -1)
-          echo "pbxproj: $PBX"
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [^;]*/IPHONEOS_DEPLOYMENT_TARGET = 15.5/g' "$PBX"
+          npx cap copy ios
 
           echo '=== Podfile ==='
           cat ios/App/Podfile
           echo '=== pbxproj deployment targets ==='
-          grep -n IPHONEOS_DEPLOYMENT_TARGET "$PBX" || true
+          find ios/App -name project.pbxproj -exec grep -H IPHONEOS_DEPLOYMENT_TARGET {} \; || true
           echo '=== pod version ==='
           pod --version
 
-          npx cap copy ios
           cd ios/App && pod install --repo-update || pod install
 
       - name: 调试产物（无论成败都上传）
