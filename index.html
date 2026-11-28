@@ -641,12 +641,29 @@ function onScanned(code){
 }
 
 /* ===== 备份 ===== */
-function exportJson(){
+async function exportJson(){
   const data = { app: "配货开单", exportedAt: new Date().toISOString(), products: S.products, orders: S.orders };
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const text = JSON.stringify(data, null, 1);
+  const fname = "配货备份_" + todayStr() + ".json";
+  const cap = window.Capacitor;
+  const native = cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform();
+  if (native && cap.Plugins.Filesystem && cap.Plugins.Share) {
+    try {
+      const { Filesystem, Share } = cap.Plugins;
+      const ret = await Filesystem.writeFile({ path: fname, data: text, directory: Filesystem.Directory.Documents, encoding: "utf8" });
+      await Share.share({ title: fname, files: [ret.uri || fname] });
+      toast("已弹出分享：可存到「文件」或发给电脑");
+      return;
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      if (/cancel|Cancel|取消|dismiss/i.test(msg)) return;
+      console.warn("原生分享失败，改走网页下载：", msg);
+    }
+  }
+  const blob = new Blob([text], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "配货备份_" + todayStr() + ".json";
+  a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("已导出备份");
